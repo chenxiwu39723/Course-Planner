@@ -5,8 +5,8 @@
 原始備註呼叫 planner.eligibility.parse_notes，逐欄位比對正確率，列出錯誤案例，
 結果寫入 outputs/eval/eligibility_report.{json,md}。
 
-比對欄位：min_grade、allowed_depts、prerequisites、other_conditions。
-- min_grade：整數相等（皆無亦算對）。
+比對欄位：min_grade、max_grade、allowed_depts、prerequisites、other_conditions。
+- min_grade / max_grade：整數相等（皆無亦算對）。舊版標註檔沒有 label_max_grade 欄時視為「無上限」。
 - 系所：正規化後（學系/系所/所 → 系）集合比對，忽略順序。
 - 先修 / 其他條件：去空白後集合比對，忽略順序。
 
@@ -44,7 +44,7 @@ def _force_utf8_stdout() -> None:
 
 LABELS_PATH = PROJECT_ROOT / "eval" / "eligibility_labels.csv"
 OUT_DIR = PROJECT_ROOT / "outputs" / "eval"
-LABEL_COLS = ["label_min_grade", "label_allowed_depts",
+LABEL_COLS = ["label_min_grade", "label_max_grade", "label_allowed_depts",
               "label_prerequisites", "label_other_conditions"]
 
 
@@ -60,17 +60,17 @@ def _row_is_labeled(row: dict) -> bool:
     return any((row.get(c) or "").strip() for c in LABEL_COLS)
 
 
-def _min_grade_correct(label: str, cond) -> bool:
+def _grade_correct(label: str, predicted: int | None) -> bool:
     label = (label or "").strip()
     expected = int(label) if label else None
-    return expected == cond.min_grade
+    return expected == predicted
 
 
 def _set_correct(labels: list[str], predicted: list[str], normalize=lambda x: x) -> bool:
     return {normalize(x) for x in labels} == {normalize(x) for x in predicted}
 
 
-FIELDS = ["min_grade", "allowed_depts", "prerequisites", "other_conditions"]
+FIELDS = ["min_grade", "max_grade", "allowed_depts", "prerequisites", "other_conditions"]
 
 
 def evaluate(rows: list[dict], client) -> dict:
@@ -84,7 +84,8 @@ def evaluate(rows: list[dict], client) -> dict:
         cond = parse_notes(notes, client)
 
         checks = {
-            "min_grade": _min_grade_correct(r.get("label_min_grade", ""), cond),
+            "min_grade": _grade_correct(r.get("label_min_grade", ""), cond.min_grade),
+            "max_grade": _grade_correct(r.get("label_max_grade", ""), cond.max_grade),
             "allowed_depts": _set_correct(
                 _split_list(r.get("label_allowed_depts", "")),
                 cond.allowed_depts, _norm_dept),
@@ -168,6 +169,7 @@ def write_reports(result: dict) -> None:
             lines.append(f"  - 錯誤欄位：{', '.join(d['wrong_fields'])}")
             lines.append(f"  - 標註：{d['label']}")
             lines.append(f"  - 解析：min_grade={d['predicted'].get('min_grade')}, "
+                         f"max_grade={d['predicted'].get('max_grade')}, "
                          f"allowed_depts={d['predicted'].get('allowed_depts')}, "
                          f"prerequisites={d['predicted'].get('prerequisites')}, "
                          f"other_conditions={d['predicted'].get('other_conditions')}")

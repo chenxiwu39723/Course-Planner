@@ -6,6 +6,7 @@
   "exact_match_rate": 0.0,
   "field_accuracy": {
     "min_grade": 0.0,
+    "max_grade": 0.0,
     "allowed_depts": 0.0,
     "prerequisites": 0.0,
     "other_conditions": 0.0

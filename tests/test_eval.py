@@ -64,11 +64,10 @@ def test_norm_dept_and_split():
     assert ee._split_list("") == []
 
 
-def test_min_grade_and_set_correct():
-    class C:
-        min_grade = 3
-    assert ee._min_grade_correct("3", C())
-    assert not ee._min_grade_correct("", C())
+def test_grade_and_set_correct():
+    assert ee._grade_correct("3", 3)
+    assert not ee._grade_correct("", 3)
+    assert ee._grade_correct("", None)          # 皆無亦算對
     assert ee._set_correct(["通訊工程系"], ["通訊工程學系"], ee._norm_dept)
     assert ee._set_correct(["微 積分"], ["微積分"], lambda x: x.replace(" ", ""))
 
@@ -86,4 +85,19 @@ def test_eligibility_evaluate_skips_unlabeled():
     assert res["n_total_rows"] == 2
     assert res["n_labeled"] == 1
     # 「限大三以上」關鍵字規則可解析出 min_grade=3 → 該欄正確
+    assert res["field_accuracy"]["min_grade"] == 1.0
+
+
+def test_eligibility_evaluate_scores_max_grade():
+    rows = [
+        {"course_id": "1", "name": "甲", "raw_notes": "限二年級，初選者需經教練同意",
+         "label_min_grade": "2", "label_max_grade": "2", "label_allowed_depts": "",
+         "label_prerequisites": "", "label_other_conditions": ""},
+        # 舊版標註檔沒有 label_max_grade 欄 → 視為無上限
+        {"course_id": "2", "name": "乙", "raw_notes": "限大三以上",
+         "label_min_grade": "3", "label_allowed_depts": "",
+         "label_prerequisites": "", "label_other_conditions": ""},
+    ]
+    res = ee.evaluate(rows, MOCK)
+    assert res["field_accuracy"]["max_grade"] == 1.0
     assert res["field_accuracy"]["min_grade"] == 1.0

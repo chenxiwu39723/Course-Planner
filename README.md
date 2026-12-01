@@ -58,7 +58,7 @@ NCU Course Finder 著重「查詢與篩選」。本專案在其資料基礎上**
 pip install -r requirements.txt
 
 # 2) 設定環境變數
-cp .env.example .env     # 再依需要填入；完全不填也能用 sample + mock 跑
+cp .env.example .env     # 範本預設 LLM_PROVIDER=mock，不填金鑰也能跑完整流程
 ```
 
 > 資料來源由環境變數 `DATA_SOURCE` 決定，**預設 `live`**（讀 `data/courses.json`）；
@@ -115,7 +115,11 @@ python app.py
 
 ### 設定語言模型（可選，提升解讀品質）
 
-可用 Azure OpenAI 或 Anthropic Claude，擇一在 `.env` 設定；不設則維持 `mock`。
+可用 Azure OpenAI 或 Anthropic Claude，擇一在 `.env` 設定。
+
+> **預設值**：程式中 `LLM_PROVIDER` 的預設是 `azure_openai`；`.env.example` 範本則預設 `mock`。
+> 沒有 `.env` 也沒設環境變數時會嘗試 Azure，缺金鑰時每次呼叫都會退回關鍵字規則並印出警告，
+> 網頁也不會標示「mock 模式」——沒有金鑰請明確設 `LLM_PROVIDER=mock`。
 
 > 複製 `.env.example` 為 `.env` 後，`app.py` 與 `scripts/` 啟動時會自動讀取（需安裝 `python-dotenv`，已列於 requirements.txt）。
 > 終端機已設定的環境變數優先於 `.env`；pytest 一律不讀 `.env`。
@@ -169,7 +173,7 @@ ANTHROPIC_MODEL=claude-opus-5-5   # 批次解讀限修條件（2000+ 次）建�
 ## 測試
 
 ```bash
-python -m pytest -q      # 目前 210 passed, 1 skipped（實際審核 PDF 測試需設 AUDIT_PDF）
+python -m pytest -q      # 目前 211 passed, 1 skipped（實際審核 PDF 測試需設 AUDIT_PDF）
 ```
 
 涵蓋：節次解析、衝堂判斷、空堂計算、solver 不產生衝堂課表、限修條件解析與三狀態比對、
@@ -272,7 +276,7 @@ python eval/make_eligibility_labels.py --source live   # 1) 產生待標註空�
 LLM_PROVIDER=mock python eval/eval_eligibility.py      # 3) 計算各欄位正確率
 ```
 
-`eval/eval_eligibility.py` 各欄位（`min_grade`、`allowed_depts`、`prerequisites`、`other_conditions`）
+`eval/eval_eligibility.py` 各欄位（`min_grade`、`max_grade`、`allowed_depts`、`prerequisites`、`other_conditions`）
 分開計算正確率並列出錯誤案例，輸出至 `outputs/eval/eligibility_report.md`。
 
 > 目前 `eval/eligibility_labels.csv` 為**待標註空白檔**（取自真實資料 50 門、`random_state=42` 可重現），

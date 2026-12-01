@@ -8,6 +8,7 @@
 
 標註欄位（列表欄位請以半形「|」分隔，沒有就留空）：
     label_min_grade         年級下限整數（1–7），無則留空
+    label_max_grade         年級上限整數（1–7），無則留空；「限二年級」填 min=2、max=2
     label_allowed_depts     限定系所，如「通訊系|電機系」
     label_prerequisites     先修課程，如「微積分|線性代數」
     label_other_conditions  其他須人工確認的條件，如「需教師同意」
@@ -40,7 +41,7 @@ OUT_PATH = PROJECT_ROOT / "eval" / "eligibility_labels.csv"
 RANDOM_STATE = 42
 
 INFO_COLS = ["course_id", "code", "name", "dept", "raw_notes"]
-LABEL_COLS = ["label_min_grade", "label_allowed_depts",
+LABEL_COLS = ["label_min_grade", "label_max_grade", "label_allowed_depts",
               "label_prerequisites", "label_other_conditions"]
 
 
